@@ -28,8 +28,8 @@ endef
 
 define KernelPackage/lantiq-usif-uart/description
   Serial driver for the Lantiq VR9 USIF in UART mode, one port as
-  /dev/ttyUSIF0. On the AVM FRITZ!Box 7362 SL it instantiates itself on a
-  stock image and uses GPIO 11 (RX) and GPIO 12 (TX).
+  /dev/ttyUSIF0. On the AVM FRITZ!Box 7362 SL and 7490 it instantiates
+  itself on a stock image and uses GPIO 11 (RX) and GPIO 12 (TX).
 endef
 
 define Build/Prepare

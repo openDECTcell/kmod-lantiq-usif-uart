@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Lantiq VR9 USIF UART: bring-up fallback for a stock FRITZ!Box 7362 SL.
+ * Lantiq VR9 USIF UART: bring-up fallback for a stock FRITZ!Box 7362 SL or
+ * 7490.
  *
  * OpenWrt's vr9.dtsi describes the USIF (usif@da00000, compatible
- * "lantiq,usif") but keeps it disabled, the 7362 SL board file does not
- * enable it, and the stock kernel has no device tree overlays. So on a
- * stock image nothing would bind the driver. On that one machine only, this
+ * "lantiq,usif") but keeps it disabled, the 7362 SL and 7490 board files do
+ * not enable it, and the stock kernel has no device tree overlays. So on a
+ * stock image nothing would bind the driver. On those machines only, this
  * file creates the platform device itself, with the registers and
  * interrupts of the disabled node, and registers pinctrl mappings for the
  * two USIF UART pins (GPIO 11 RX, GPIO 12 TX). No other pin is touched.
@@ -27,7 +28,15 @@
 #include "usif_regs.h"
 #include "usif_uart.h"
 
-#define FB_MACHINE_COMPAT	"avm,fritz7362sl"
+/*
+ * Boxes whose DECT UART is the USIF on GPIO 11/12: the 7362 SL, and the 7490
+ * with the same pins and pad roles ([CR 7490/A-0001] sections 4 and 5).
+ */
+static const char *const fb_machines[] = {
+	"avm,fritz7362sl",
+	"avm,fritz7490",
+	"avm,fritz7490-micron",
+};
 #define USIF_COMPAT		"lantiq,usif"
 #define USIF_PHYS		0x1da00000
 #define USIF_NR_IRQS		4	/* TX, RX, error, status */
@@ -111,13 +120,21 @@ int usif_fallback_init(void)
 	struct resource res[1 + USIF_NR_IRQS] = { };
 	struct platform_device *pdev;
 	struct device_node *np;
+	const char *machine = NULL;
+	unsigned int i;
 	int ret;
+
+	for (i = 0; i < ARRAY_SIZE(fb_machines); i++) {
+		if (of_machine_is_compatible(fb_machines[i])) {
+			machine = fb_machines[i];
+			break;
+		}
+	}
 
 	np = of_find_compatible_node(NULL, NULL, USIF_COMPAT);
 	if (!np)
 		return 0;
-	if (of_device_is_available(np) ||
-	    !of_machine_is_compatible(FB_MACHINE_COMPAT)) {
+	if (of_device_is_available(np) || !machine) {
 		of_node_put(np);
 		return 0;	/* the device tree path applies, or not our box */
 	}
@@ -156,8 +173,7 @@ int usif_fallback_init(void)
 		goto err_maps;
 	}
 	usif_fallback_pdev = pdev;
-	pr_info(USIF_DRV_NAME ": fallback device for " FB_MACHINE_COMPAT
-		" registered\n");
+	pr_info(USIF_DRV_NAME ": fallback device for %s registered\n", machine);
 	return 0;
 
 err_maps:

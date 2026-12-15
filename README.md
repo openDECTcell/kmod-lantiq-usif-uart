@@ -41,7 +41,9 @@ like the stock board's; the upload passed again with it, also with
 - RX and TX by interrupt (TX request, RX request, error and status lines).
 - Platform driver for `compatible = "lantiq,usif"`. On a stock 7362 SL
   image, where that node is disabled, a small fallback (only on
-  `avm,fritz7362sl`) creates the device from the disabled node and registers
+  `avm,fritz7362sl`, `avm,fritz7490` and `avm,fritz7490-micron`; the chip upload ran on a 7490
+  2026-12-14) creates the
+  device from the disabled node and registers
   pinctrl maps for GPIO 11/12. No other pin is touched; never GPIO 30.
 - Not loaded at boot; the user (openDECTcell's service) loads it.
 - debugfs in `/sys/kernel/debug/1da00000.usif/`: `state` (no hardware
